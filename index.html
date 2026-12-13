@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>万物皆可圣诞树 · 3D互动特效网页版</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 主舞台：3D 圣诞树互动界面 -->
+  <main id="stage-view" class="view active">
+    <canvas id="tree-canvas"></canvas>
+
+    <!-- 顶部控制栏：精准复刻 5 大模式按钮 -->
+    <header class="top-controls">
+      <div class="mode-bar" role="toolbar" aria-label="圣诞树特效模式">
+        <button class="mode-btn" id="btn-color" data-action="color" title="切换挂饰与氛围配色">
+          <span class="mode-dot" id="color-dot"></span>
+          <span>换色</span>
+        </button>
+        <button class="mode-btn is-active" id="btn-rotate" data-mode="rotate" title="开启或暂停自动旋转">
+          <span>旋转</span>
+        </button>
+        <button class="mode-btn" id="btn-shake" data-mode="shake" title="整棵树弹性摇晃">
+          <span>摇晃</span>
+        </button>
+        <button class="mode-btn" id="btn-wave" data-mode="wave" title="挂件波浪律动起伏">
+          <span>波动</span>
+        </button>
+        <button class="mode-btn" id="btn-scatter" data-mode="scatter" title="散开成漫天星空或聚合成树">
+          <span>散开</span>
+        </button>
+      </div>
+
+      <p class="interact-hint">每一个都能戳戳、拖拽、长按放大 · 空白处拖动旋转视角</p>
+    </header>
+
+    <!-- 右上角辅助工具栏 -->
+    <aside class="corner-tools">
+      <button class="icon-pill" id="btn-sound" title="开关互动音效" aria-label="开关互动音效">
+        <svg id="icon-sound-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="icon-sound-off" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+      </button>
+      <button class="icon-pill" id="btn-snapshot" title="保存当前圣诞树美照" aria-label="保存当前圣诞树美照">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+          <circle cx="12" cy="13" r="4"></circle>
+        </svg>
+      </button>
+    </aside>
+
+    <!-- 当前主题徽章提示（切换配色时短暂浮现） -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- 底部快捷操作栏：上传图片 / 切换示例 / 重新勾画 -->
+    <footer class="bottom-dock">
+      <div class="dock-inner">
+        <label class="dock-btn dock-primary" for="file-input">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+          <span>传图挂万物</span>
+        </label>
+        <input type="file" id="file-input" accept="image/*" hidden />
+
+        <button class="dock-btn" id="btn-edit-current" title="重新勾画当前素材的轮廓">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"></path>
+            <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+          </svg>
+          <span>勾画轮廓</span>
+        </button>
+
+        <button class="dock-btn" id="btn-presets" title="选择内置趣味素材">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+          </svg>
+          <span>换示例</span>
+        </button>
+
+        <button class="dock-btn" id="btn-mix-mode" title="叠加挂上更多种类的万物">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span id="mix-badge">叠万物</span>
+        </button>
+      </div>
+      <div class="site-credit">WzqNB</div>
+    </footer>
+
+    <!-- 已挂万物小标签（当挂载超过1种物体时显示，支持清空） -->
+    <div id="item-tray" class="item-tray hidden">
+      <div id="item-tray-list" class="item-tray-list"></div>
+      <button id="btn-clear-extra" class="tray-clear-btn" title="仅保留最新一个素材">重置</button>
+    </div>
+  </main>
+
+  <!-- 勾画轮廓工作台：精准复刻「勾画轮廓 把Ta挂满圣诞树！」 -->
+  <section id="editor-view" class="view editor-overlay" aria-hidden="true">
+    <div class="editor-header">
+      <button class="editor-back" id="btn-editor-cancel" aria-label="返回圣诞树">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <div class="editor-title-wrap">
+        <h2 class="editor-title">勾画轮廓 把Ta挂满圣诞树！</h2>
+        <p class="editor-subtitle" id="editor-subtitle">用手指或鼠标沿主体边缘画一圈，松手自动闭合</p>
+      </div>
+      <label class="editor-sticker-toggle" title="为抠图边缘添加柔和发光白边">
+        <input type="checkbox" id="chk-sticker-border" checked />
+        <span>贴纸描边</span>
+      </label>
+    </div>
+
+    <div class="editor-stage" id="editor-stage">
+      <canvas id="outline-canvas"></canvas>
+      <!-- 首次进入未绘制时的引导动画提示 -->
+      <div id="draw-guide" class="draw-guide">
+        <div class="draw-guide-ring"></div>
+        <span>沿主体边缘画一圈</span>
+      </div>
+    </div>
+
+    <div class="editor-actions">
+      <button class="action-pill btn-whole" id="btn-use-whole">挂整张图</button>
+      <button class="action-pill btn-redraw" id="btn-redraw">重画</button>
+      <button class="action-pill btn-confirm" id="btn-confirm-cutout">画好了</button>
+    </div>
+  </section>
+
+  <!-- 内置趣味示例选择器弹窗 -->
+  <div id="preset-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="preset-modal-title">
+    <div class="modal-backdrop" id="preset-backdrop"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="preset-modal-title">选择“万物”素材</h3>
+        <button class="modal-close" id="btn-preset-close" aria-label="关闭">&times;</button>
+      </div>
+      <p class="modal-desc">点击任意示例直接挂满圣诞树，或点“去勾画”亲自体验描边抠图玩法</p>
+      <div id="preset-grid" class="preset-grid"></div>
+      <div class="modal-footer">
+        <label class="upload-wide-btn" for="file-input-modal">
+          从本地相册上传自己的照片（支持拖拽到页面）
+        </label>
+        <input type="file" id="file-input-modal" accept="image/*" hidden />
+      </div>
+    </div>
+  </div>
+
+  <!-- 全局拖拽文件上传遮罩 -->
+  <div id="drop-overlay" class="drop-overlay hidden">
+    <div class="drop-box">
+      <div class="drop-icon">🎄</div>
+      <div class="drop-title">松开即可把 Ta 挂满圣诞树！</div>
+      <div class="drop-sub">支持 JPG / PNG / WebP / GIF 图片</div>
+    </div>
+  </div>
+
+  <script src="./presets.js"></script>
+  <script src="./sound.js"></script>
+  <script src="./outline-editor.js"></script>
+  <script src="./tree-engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
